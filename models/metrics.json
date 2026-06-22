@@ -1,0 +1,18 @@
+{
+  "scores": {
+    "RandomForest": {
+      "r2": 0.6242,
+      "mae": 1.3443,
+      "mse": 5.3126,
+      "accuracy": 62.42
+    },
+    "GradientBoosting": {
+      "r2": 0.6255,
+      "mae": 1.3108,
+      "mse": 5.2942,
+      "accuracy": 62.55
+    }
+  },
+  "best_model": "GradientBoosting",
+  "best_score": 0.6255
+}

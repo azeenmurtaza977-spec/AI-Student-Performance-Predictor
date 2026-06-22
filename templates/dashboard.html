@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Performance Dashboard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root {
+    --bg:        #080f1e;
+    --panel:     rgba(255,255,255,0.04);
+    --panel-2:   rgba(255,255,255,0.07);
+    --border:    rgba(255,255,255,0.08);
+    --border-2:  rgba(255,255,255,0.13);
+    --indigo:    #6C63FF;
+    --indigo-2:  #9B4DFF;
+    --mint:      #8cb8af;
+    --gold:      #F59E0B;
+    --rose:      #F43F5E;
+    --blue:      #38BDF8;
+    --green:     #22c55e;
+    --text:      #E8EDF5;
+    --muted:     #6B7A99;
+    --card-r:    18px;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── ANIMATED ORBS ── */
+  .orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(130px); opacity: 0.15;
+    pointer-events: none; z-index: 0;
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  .orb-1 { width:620px; height:620px; background:var(--indigo); top:-220px; left:-220px; animation-delay:0s; }
+  .orb-2 { width:520px; height:520px; background:var(--mint);   bottom:-160px; right:-160px; animation-delay:-6s; }
+  .orb-3 { width:320px; height:320px; background:var(--blue);   top:45%; left:45%; animation-delay:-3s; }
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px,45px) scale(1.08); }
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: relative; z-index: 10;
+    display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    padding: 14px 30px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--indigo), var(--blue));
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 17px;
+    font-family: 'Space Grotesk', sans-serif;
+    box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+  }
+
+  .brand-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700; font-size: 17px; color: var(--text);
+  }
+
+  .model-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .model-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 30px;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+  }
+  .model-pill.active {
+    background: rgba(0,212,170,0.1); border-color: rgba(0,212,170,0.3);
+    color: var(--mint);
+  }
+  .model-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .model-pill.active .dot { background: var(--mint); }
+
+  /* ── MAIN LAYOUT ── */
+  .dashboard-wrap {
+    position: relative; z-index: 1;
+    display: flex; min-height: calc(100vh - 66px);
+  }
+
+  /* ── LEFT PANEL ── */
+  .left-panel {
+    width: 360px; min-width: 300px;
+    background: rgba(255,255,255,0.03);
+    border-right: 1px solid var(--border);
+    padding: 32px 28px;
+    backdrop-filter: blur(10px);
+    overflow-y: auto;
+  }
+
+  .left-panel h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.2rem; font-weight: 700;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .left-panel .subtitle { font-size: 12.5px; color: var(--muted); margin-bottom: 28px; }
+
+  .field-group { margin-bottom: 18px; }
+
+  .field-group label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--muted); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 0.6px;
+  }
+
+  .left-panel input,
+  .left-panel select {
+    width: 100%; padding: 11px 14px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; font-size: 14px;
+    font-family: 'Inter', sans-serif; color: var(--text);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .left-panel input:focus,
+  .left-panel select:focus {
+    outline: none; border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.18);
+  }
+  .left-panel input::placeholder { color: var(--muted); }
+  .left-panel select option { background: #111827; color: var(--text); }
+
+  .left-panel button {
+    width: 100%; padding: 14px; margin-top: 8px;
+    background: linear-gradient(135deg, var(--indigo), var(--indigo-2));
+    color: #fff; border: none; border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px; font-weight: 700; letter-spacing: .02em;
+    cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 8px 28px rgba(108,99,255,0.38);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .left-panel button::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.14), transparent);
+    opacity: 0; transition: opacity .2s;
+  }
+  .left-panel button:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(108,99,255,0.48); }
+  .left-panel button:hover::before { opacity: 1; }
+  .left-panel button:active { transform: translateY(0); }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    flex: 1; padding: 36px 40px;
+    overflow-y: auto;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--muted); text-align: center; padding: 60px 20px;
+  }
+  .empty-state .icon { font-size: 52px; margin-bottom: 16px; opacity: .5; }
+  .empty-state h3 { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; margin-bottom: 8px; }
+  .empty-state p { font-size: 13.5px; color: var(--muted); }
+
+  /* ── ERROR BANNER ── */
+  .error-banner {
+    background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.3);
+    color: #fca5a5; padding: 14px 18px; border-radius: 12px;
+    font-size: 13.5px; font-weight: 500; margin-bottom: 24px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* ── GLASS CARDS ── */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--card-r); padding: 26px 28px;
+    margin-bottom: 20px; backdrop-filter: blur(12px);
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: var(--border-2); }
+
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 20px;
+  }
+
+  /* ── SCORE CARD ── */
+  .score-card {
+    display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+
+  .score-number {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 56px; font-weight: 700; line-height: 1;
+    background: linear-gradient(135deg, var(--green), var(--mint));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .level-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13.5px; font-weight: 700; margin-top: 10px;
+  }
+  .level-badge.excellent  { background: rgba(0,212,170,.13); color: var(--mint); border: 1px solid rgba(0,212,170,.25); }
+  .level-badge.good       { background: rgba(56,189,248,.13); color: var(--blue); border: 1px solid rgba(56,189,248,.25); }
+  .level-badge.average    { background: rgba(245,158,11,.13); color: var(--gold); border: 1px solid rgba(245,158,11,.25); }
+  .level-badge.needs      { background: rgba(244,63,94,.13);  color: var(--rose); border: 1px solid rgba(244,63,94,.25); }
+
+  .level-badge-right {
+    padding: 9px 20px; border-radius: 30px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px; font-weight: 700;
+  }
+  .level-badge-right.excellent  { background: rgba(0,212,170,.12); color: var(--mint); }
+  .level-badge-right.good       { background: rgba(56,189,248,.12); color: var(--blue); }
+  .level-badge-right.average    { background: rgba(245,158,11,.12); color: var(--gold); }
+  .level-badge-right.needs      { background: rgba(244,63,94,.12);  color: var(--rose); }
+
+  /* ── CHART ── */
+  .chart-wrap { max-width: 260px; margin: 0 auto; }
+
+  /* ── RECOMMENDATIONS ── */
+  .rec-section { margin-bottom: 18px; }
+
+  .rec-section h4 {
+    font-size: 11px; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--muted);
+    margin-bottom: 12px; font-weight: 600;
+  }
+
+  .tip-list, .strength-list { margin: 0; padding: 0; list-style: none; }
+
+  .tip-list li {
+    background: rgba(245,158,11,0.08);
+    border-left: 3px solid var(--gold);
+    padding: 11px 14px; border-radius: 8px;
+    margin-bottom: 8px; font-size: 13px;
+    color: #fcd34d; line-height: 1.55;
+  }
+
+  .strength-list li {
+    display: inline-block;
+    background: rgba(0,212,170,0.1);
+    border: 1px solid rgba(0,212,170,0.25);
+    color: var(--mint);
+    padding: 6px 14px; border-radius: 20px;
+    margin: 0 6px 8px 0; font-size: 12px; font-weight: 600;
+  }
+
+  /* ── EVALUATION TABLE ── */
+  .eval-section {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 40px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .eval-section h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    color: var(--text); margin-bottom: 22px;
+    letter-spacing: -.01em;
+  }
+
+  .eval-table {
+    width: 100%; border-collapse: collapse;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .eval-table thead { background: linear-gradient(90deg, rgba(108,99,255,0.3), rgba(0,212,170,0.15)); }
+
+  .eval-table thead th {
+    padding: 13px 18px; text-align: left;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted);
+  }
+
+  .eval-table tbody tr { border-bottom: 1px solid var(--border); }
+  .eval-table tbody tr:last-child { border-bottom: none; }
+  .eval-table tbody tr.best-row { background: rgba(108,99,255,0.08); }
+  .eval-table tbody tr:hover { background: rgba(255,255,255,0.04); transition: background .15s; }
+
+  .eval-table tbody td {
+    padding: 14px 18px; font-size: 13.5px; color: var(--text);
+  }
+
+  .e-badge {
+    display: inline-block; padding: 4px 12px;
+    border-radius: 20px; font-size: 11px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .e-badge.best  { background: rgba(0,212,170,.15); color: var(--mint); border: 1px solid rgba(0,212,170,.3); }
+  .e-badge.other { background: rgba(56,189,248,.12); color: var(--blue); border: 1px solid rgba(56,189,248,.25); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .dashboard-wrap { flex-direction: column; }
+    .left-panel { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .right-panel { padding: 28px 20px; }
+    .eval-section { padding: 28px 20px; }
+  }
+
+  @media (max-width: 500px) {
+    .topbar { padding: 12px 16px; }
+    .model-pill { display: none; }
+    .model-pill.active:last-child { display: flex; }
+    .score-number { font-size: 44px; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+  /* ── DIVIDER ── */
+  .section-divider {
+    height: 1px; background: var(--border); margin: 8px 0 24px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Background orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- ════════════════════ TOPBAR ════════════════════ -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">S</div>
+    <div class="brand-text">Student Insights</div>
+  </div>
+  
+  <div class="nav-links-group" style="display: flex; gap: 8px;">
+    <a href="/" class="nav-link" style="color: rgba(255,255,255,0.6); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px;">Home</a>
+    <a href="/dashboard" class="nav-link active" style="background: #6C63FF; color: #fff; text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px;">Predictor UI</a>
+    <a href="/insights" class="nav-link" style="color: rgba(255,255,255,0.6); text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px;">📊 Insights & Docs</a>
+  </div>
+</div>
+
+<!-- ════════════════════ MAIN DASHBOARD ════════════════════ -->
+<div class="dashboard-wrap">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <h2>Grade Predictor</h2>
+    <p class="subtitle">Enter student details to generate a predicted score</p>
+
+    <form action="/predict" method="POST">
+
+      <div class="field-group">
+        <label>Hours Studied (1–44)</label>
+        <input name="Hours_Studied" placeholder="e.g. 20" type="number" step="any" min="1" max="44" required>
+      </div>
+
+      <div class="field-group">
+        <label>Attendance % (60–100)</label>
+        <input name="Attendance" placeholder="e.g. 85" type="number" step="any" min="60" max="100" required>
+      </div>
+
+      <div class="field-group">
+        <label>Assignments Completed (0–100)</label>
+        <input name="Assignments_Completed" placeholder="e.g. 80" type="number" min="0" max="100">
+      </div>
+
+      <div class="field-group">
+        <label>Sleep Hours (4–10)</label>
+        <input name="Sleep_Hours" placeholder="e.g. 7" type="number" step="any" min="4" max="10" required>
+      </div>
+
+      <div class="field-group">
+        <label>Previous Scores (50–100)</label>
+        <input name="Previous_Scores" placeholder="e.g. 78" type="number" step="any" min="50" max="100" required>
+      </div>
+
+      <div class="field-group">
+        <label>Tutoring Sessions (0–8)</label>
+        <input name="Tutoring_Sessions" placeholder="e.g. 2" type="number" step="any" min="0" max="8" required>
+      </div>
+
+      <div class="field-group">
+        <label>Physical Activity (0–6)</label>
+        <input name="Physical_Activity" placeholder="e.g. 3" type="number" step="any" min="0" max="6" required>
+      </div>
+
+      <div class="field-group">
+        <label>Motivation Level</label>
+        <select name="Motivation_Level" required>
+          <option value="Low">Low</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Class Participation</label>
+        <select name="Extracurricular_Activities" required>
+          <option value="Yes">Active (Yes)</option>
+          <option value="No" selected>Limited (No)</option>
+        </select>
+      </div>
+
+      <button type="submit">⚡ Predict Score</button>
+    </form>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    {% if error_message %}
+    <div class="error-banner">⚠️ {{ error_message }}</div>
+    {% endif %}
+
+    {% if prediction %}
+
+    <!-- SCORE CARD -->
+    <div class="card">
+      <div class="card-title">Predicted Grade</div>
+      <div class="score-card">
+        <div>
+          <div class="score-number">{{ prediction }}</div>
+          <div class="level-badge
+            {% if level == 'Excellent' %}excellent
+            {% elif level == 'Good' %}good
+            {% elif level == 'Average' %}average
+            {% else %}needs{% endif %}">
+            {% if level == 'Excellent' %}🌟{% elif level == 'Good' %}✅{% elif level == 'Average' %}📈{% else %}📚{% endif %}
+            {{ level }}
+          </div>
+        </div>
+        <div class="level-badge-right
+          {% if level == 'Excellent' %}excellent
+          {% elif level == 'Good' %}good
+          {% elif level == 'Average' %}average
+          {% else %}needs{% endif %}">
+          {{ level }}
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART CARD -->
+    <div class="card">
+      <div class="card-title">Performance Breakdown</div>
+      <div class="chart-wrap">
+        <canvas id="pieChart" data-good="{{ pie_good }}" data-bad="{{ pie_bad }}"></canvas>
+      </div>
+    </div>
+
+    <!-- RECOMMENDATIONS CARD -->
+    <div class="card">
+      <div class="card-title">Personalized Recommendations</div>
+
+      {% if strengths %}
+      <div class="rec-section">
+        <h4>Strong Areas</h4>
+        <ul class="strength-list">
+          {% for s in strengths %}<li>✓ {{ s }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="rec-section" style="margin-bottom:0;">
+        <h4>Areas to Improve</h4>
+        <ul class="tip-list">
+          {% for tip in tips %}<li>{{ tip }}</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById('pieChart');
+      const pieGood = parseFloat(canvas.dataset.good);
+      const pieBad  = parseFloat(canvas.dataset.bad);
+      new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Predicted Score', 'Gap'],
+          datasets: [{
+            data: [pieGood, pieBad],
+            backgroundColor: ['rgba(0,212,170,0.85)', 'rgba(255,255,255,0.06)'],
+            borderColor: ['rgba(0,212,170,1)', 'rgba(255,255,255,0.08)'],
+            borderWidth: 2,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          cutout: '72%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#6B7A99',
+                font: { family: 'Inter', size: 12 },
+                padding: 18, boxWidth: 12, boxHeight: 12
+              }
+            }
+          }
+        }
+      });
+    </script>
+
+    {% elif not error_message %}
+    <div class="empty-state">
+      <div class="icon">🎯</div>
+      <h3>No Prediction Yet</h3>
+      <p>Fill in the form on the left<br/>and click <strong style="color:var(--text)">Predict Score</strong> to see results here.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- ════════════════════ MODEL EVALUATION SECTION ════════════════════ -->
+<div class="eval-section">
+  <h2>📊 Model Evaluation Results</h2>
+
+  <table class="eval-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>R² Score</th>
+        {% if metrics.scores.values() | list | first is mapping %}
+        <th>MAE</th>
+        <th>MSE</th>
+        <th>Accuracy (%)</th>
+        {% endif %}
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for name, score in metrics.scores.items() %}
+      <tr class="{{ 'best-row' if name == metrics.best_model else '' }}">
+        <td>{% if name == metrics.best_model %}👑 {{ name }}{% else %}{{ name }}{% endif %}</td>
+
+        {% if score is mapping %}
+          <td>{{ score.r2 | round(4) }}</td>
+          <td>{{ score.mae | round(4) if score.mae is not none else '—' }}</td>
+          <td>{{ score.mse | round(4) if score.mse is not none else '—' }}</td>
+          <td>{{ (score.r2 * 100) | round(1) }}%</td>
+        {% else %}
+          <td>{{ score | round(4) }}</td>
+        {% endif %}
+
+        <td>
+          {% if name == metrics.best_model %}
+            <span class="e-badge best">Best</span>
+          {% else %}
+            <span class="e-badge other">Compared</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

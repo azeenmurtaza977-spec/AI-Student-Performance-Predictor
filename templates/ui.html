@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Grade Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #080f1e;
+    --panel:    rgba(255,255,255,0.04);
+    --border:   rgba(255,255,255,0.08);
+    --indigo:   #6C63FF;
+    --mint:     #00D4AA;
+    --gold:     #F59E0B;
+    --rose:     #F43F5E;
+    --blue:     #38BDF8;
+    --text:     #E8EDF5;
+    --muted:    #6B7A99;
+    --card-r:   20px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated background orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .orb-1 { width:600px; height:600px; background:var(--indigo); top:-200px; left:-200px; animation-delay:0s; }
+  .orb-2 { width:500px; height:500px; background:var(--mint);   bottom:-150px; right:-150px; animation-delay:-5s; }
+  .orb-3 { width:300px; height:300px; background:var(--blue);   top:40%; left:40%; animation-delay:-3s; }
+
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px,40px) scale(1.08); }
+  }
+
+  /* LAYOUT */
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.3);
+    color: #A89FFF;
+    font-size: .72rem; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 6px 16px; border-radius: 30px;
+    margin-bottom: 20px;
+  }
+
+  header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    background: linear-gradient(135deg, #fff 0%, #A89FFF 60%, var(--mint) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted); font-size: .95rem; margin-top: 12px;
+  }
+
+  /* MAIN GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  /* GLASS CARD */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--card-r);
+    padding: 32px;
+    backdrop-filter: blur(12px);
+  }
+
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .72rem; font-weight: 600;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 28px;
+  }
+
+  /* INPUTS */
+  .field { margin-bottom: 26px; }
+
+  .field-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .field-label {
+    font-size: .82rem; font-weight: 600; color: var(--text);
+  }
+
+  .field-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .88rem; font-weight: 700;
+    color: var(--indigo);
+    background: rgba(108,99,255,0.12);
+    padding: 3px 10px; border-radius: 8px;
+    min-width: 44px; text-align: center;
+    transition: color .3s;
+  }
+
+  /* SLIDER */
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--indigo);
+    box-shadow: 0 0 0 4px rgba(108,99,255,0.2);
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 6px rgba(108,99,255,0.3);
+  }
+
+  .range-labels {
+    display: flex; justify-content: space-between;
+    font-size: .68rem; color: var(--muted); margin-top: 6px;
+  }
+
+  .track-wrap {
+    position: relative;
+  }
+
+  .track-fill {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    left: 0; height: 6px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--indigo), var(--mint));
+    pointer-events: none;
+    transition: width .2s;
+  }
+
+  /* PREDICT BTN */
+  .btn {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, var(--indigo), #9B4DFF);
+    color: #fff; border: none; border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer; margin-top: 8px;
+    position: relative; overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 8px 32px rgba(108,99,255,0.35);
+    letter-spacing: .02em;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+    opacity: 0; transition: opacity .2s;
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(108,99,255,0.45); }
+  .btn:hover::before { opacity: 1; }
+  .btn:active { transform: translateY(0); }
+
+  /* RIGHT PANEL — RESULT */
+  .result-card {
+    position: sticky; top: 24px;
+  }
+
+  /* GAUGE */
+  .gauge-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    margin-bottom: 32px;
+  }
+
+  .gauge-svg { width: 220px; height: 130px; overflow: visible; }
+
+  .gauge-track { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 14; stroke-linecap: round; }
+  .gauge-fill  { fill: none; stroke-width: 14; stroke-linecap: round;
+                  transition: stroke-dashoffset .7s cubic-bezier(.4,0,.2,1), stroke .5s; }
+
+  .gauge-score {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 3rem; font-weight: 700;
+    text-align: center; line-height: 1;
+    transition: color .5s;
+  }
+
+  .gauge-label { font-size: .72rem; color: var(--muted); text-align: center; margin-top: 4px; letter-spacing: .06em; text-transform: uppercase; }
+
+  /* CATEGORY BADGE */
+  .cat-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 22px;
+    border-radius: 40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.05rem; font-weight: 700;
+    margin: 0 auto 28px; display: flex; justify-content: center;
+    transition: background .5s, color .5s, box-shadow .5s;
+  }
+
+  .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink:0; }
+
+  /* BREAKDOWN BARS */
+  .breakdown { margin-top: 4px; }
+
+  .breakdown-title {
+    font-size: .72rem; font-weight: 600; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
+  }
+
+  .bar-row { margin-bottom: 14px; }
+
+  .bar-meta {
+    display: flex; justify-content: space-between;
+    font-size: .78rem; color: var(--muted); margin-bottom: 6px;
+  }
+
+  .bar-meta span:last-child { color: var(--text); font-weight: 600; }
+
+  .bar-track {
+    height: 6px; background: rgba(255,255,255,0.07);
+    border-radius: 10px; overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, var(--indigo), var(--mint));
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center; padding: 30px 0;
+    color: var(--muted);
+  }
+
+  .empty .e-icon { font-size: 3rem; margin-bottom: 12px; opacity: .4; }
+  .empty p { font-size: .88rem; }
+
+  /* RESULT VISIBLE */
+  .result-content { display: none; }
+  .result-content.show { display: block; }
+  .empty.hide { display: none; }
+
+  /* CATEGORY COLORS */
+  .cat-excellent   { background: rgba(0,212,170,.12); color:#00D4AA; box-shadow: 0 0 30px rgba(0,212,170,.15); }
+  .cat-good        { background: rgba(56,189,248,.12); color:#38BDF8; box-shadow: 0 0 30px rgba(56,189,248,.15); }
+  .cat-average     { background: rgba(245,158,11,.12); color:#F59E0B; box-shadow: 0 0 30px rgba(245,158,11,.15); }
+  .cat-needs       { background: rgba(244,63,94,.12);  color:#F43F5E; box-shadow: 0 0 30px rgba(244,63,94,.15); }
+
+  .score-excellent { color: #00D4AA; }
+  .score-good      { color: #38BDF8; }
+  .score-average   { color: #F59E0B; }
+  .score-needs     { color: #F43F5E; }
+
+  .stroke-excellent { stroke: #00D4AA; }
+  .stroke-good      { stroke: #38BDF8; }
+  .stroke-average   { stroke: #F59E0B; }
+  .stroke-needs     { stroke: #F43F5E; }
+</style>
+</head>
+<body>
+
+<!-- Background orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="eyebrow">🎓 Day 4 Task — AI Grade Predictor</div>
+    <h1>Predict Your<br/>Academic Performance</h1>
+    <p>Enter your study details and instantly see your predicted grade</p>
+  </header>
+
+  <!-- GRID -->
+  <div class="grid">
+
+    <!-- LEFT: INPUTS -->
+    <div class="card">
+      <div class="card-title">Your Study Details</div>
+
+      <!-- Study Hours -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">📚 Study Hours (per day)</span>
+          <span class="field-value" id="val-hours">5</span>
+        </div>
+        <div class="track-wrap">
+          <div class="track-fill" id="fill-hours" style="width:45%;"></div>
+          <input type="range" id="hours" min="0" max="10" value="5" step="0.5"
+                 oninput="updateSlider(this,'val-hours','fill-hours',0,10,'h'); calc()">
+        </div>
+        <div class="range-labels"><span>0 hrs</span><span>10 hrs</span></div>
+      </div>
+
+      <!-- Attendance -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">🏫 Attendance (%)</span>
+          <span class="field-value" id="val-att">75</span>
+        </div>
+        <div class="track-wrap">
+          <div class="track-fill" id="fill-att" style="width:75%;"></div>
+          <input type="range" id="attendance" min="0" max="100" value="75"
+                 oninput="updateSlider(this,'val-att','fill-att',0,100,'%'); calc()">
+        </div>
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <!-- Assignments -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">📝 Assignments Completed (%)</span>
+          <span class="field-value" id="val-assign">70</span>
+        </div>
+        <div class="track-wrap">
+          <div class="track-fill" id="fill-assign" style="width:70%;"></div>
+          <input type="range" id="assignments" min="0" max="100" value="70"
+                 oninput="updateSlider(this,'val-assign','fill-assign',0,100,'%'); calc()">
+        </div>
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <!-- Previous Marks -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">📊 Previous Marks (%)</span>
+          <span class="field-value" id="val-marks">65</span>
+        </div>
+        <div class="track-wrap">
+          <div class="track-fill" id="fill-marks" style="width:65%;"></div>
+          <input type="range" id="prev-marks" min="0" max="100" value="65"
+                 oninput="updateSlider(this,'val-marks','fill-marks',0,100,'%'); calc()">
+        </div>
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <button class="btn" onclick="predict()">⚡ Predict My Grade</button>
+    </div>
+
+    <!-- RIGHT: RESULT -->
+    <div class="card result-card">
+      <div class="card-title">Prediction Result</div>
+
+      <!-- Empty state -->
+      <div class="empty" id="empty-state">
+        <div class="e-icon">🎯</div>
+        <p>Adjust the sliders and click<br/><strong style="color:var(--text)">Predict My Grade</strong></p>
+      </div>
+
+      <!-- Result -->
+      <div class="result-content" id="result-content">
+
+        <!-- Gauge -->
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 220 130">
+            <path class="gauge-track"
+              d="M 20 120 A 90 90 0 0 1 200 120"
+              stroke-dasharray="283" stroke-dashoffset="0"/>
+            <path class="gauge-fill" id="gauge-path"
+              d="M 20 120 A 90 90 0 0 1 200 120"
+              stroke-dasharray="283" stroke-dashoffset="283"/>
+          </svg>
+          <div class="gauge-score" id="gauge-score">0</div>
+          <div class="gauge-label">Predicted Score</div>
+        </div>
+
+        <!-- Category badge -->
+        <div class="cat-badge" id="cat-badge">
+          <span class="cat-dot" id="cat-dot"></span>
+          <span id="cat-text">—</span>
+        </div>
+
+        <!-- Breakdown -->
+        <div class="breakdown">
+          <div class="breakdown-title">Factor Breakdown</div>
+
+          <div class="bar-row">
+            <div class="bar-meta"><span>Study Hours</span><span id="b-hours">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bf-hours" style="width:0%"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta"><span>Attendance</span><span id="b-att">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bf-att" style="width:0%"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta"><span>Assignments</span><span id="b-assign">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bf-assign" style="width:0%"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-meta"><span>Previous Marks</span><span id="b-marks">—</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bf-marks" style="width:0%"></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function updateSlider(el, valId, fillId, mn, mx, unit) {
+    const pct = ((el.value - mn) / (mx - mn)) * 100;
+    document.getElementById(valId).textContent = el.value + unit;
+    document.getElementById(fillId).style.width = pct + '%';
+  }
+
+  function getScore() {
+    const hours   = parseFloat(document.getElementById('hours').value);
+    const att     = parseFloat(document.getElementById('attendance').value);
+    const assign  = parseFloat(document.getElementById('assignments').value);
+    const marks   = parseFloat(document.getElementById('prev-marks').value);
+
+    const hoursNorm = (hours / 10) * 100;
+    const score = (hoursNorm * 0.30) + (att * 0.30) + (assign * 0.20) + (marks * 0.20);
+    return Math.round(score);
+  }
+
+  function getCategory(score) {
+    if (score >= 85) return { label:'Excellent',   cls:'excellent', color:'#00D4AA' };
+    if (score >= 70) return { label:'Good',         cls:'good',      color:'#38BDF8' };
+    if (score >= 55) return { label:'Average',      cls:'average',   color:'#F59E0B' };
+    return                  { label:'Needs Improvement', cls:'needs', color:'#F43F5E' };
+  }
+
+  function calc() { /* live update gauge if result is already shown */
+    if (document.getElementById('result-content').classList.contains('show')) {
+      predict();
+    }
+  }
+
+  function predict() {
+    const score = getScore();
+    const cat   = getCategory(score);
+
+    // show result, hide empty
+    document.getElementById('empty-state').classList.add('hide');
+    document.getElementById('result-content').classList.add('show');
+
+    // gauge fill: dasharray 283, offset from 283→0 based on score%
+    const offset = 283 - (score / 100) * 283;
+    const gaugePath = document.getElementById('gauge-path');
+    gaugePath.style.strokeDashoffset = offset;
+    gaugePath.className = 'gauge-fill stroke-' + cat.cls;
+
+    // score number
+    animateNumber('gauge-score', score);
+    document.getElementById('gauge-score').className = 'gauge-score score-' + cat.cls;
+
+    // badge
+    const badge = document.getElementById('cat-badge');
+    badge.className = 'cat-badge cat-' + cat.cls;
+    document.getElementById('cat-dot').style.background = cat.color;
+    document.getElementById('cat-text').textContent = cat.label;
+
+    // breakdown bars
+    const hours  = parseFloat(document.getElementById('hours').value);
+    const att    = parseFloat(document.getElementById('attendance').value);
+    const assign = parseFloat(document.getElementById('assignments').value);
+    const marks  = parseFloat(document.getElementById('prev-marks').value);
+
+    setBar('bf-hours',  'b-hours',  (hours/10)*100,  hours + ' hrs');
+    setBar('bf-att',    'b-att',    att,             att + '%');
+    setBar('bf-assign', 'b-assign', assign,          assign + '%');
+    setBar('bf-marks',  'b-marks',  marks,           marks + '%');
+  }
+
+  function setBar(fillId, labelId, pct, text) {
+    setTimeout(() => {
+      document.getElementById(fillId).style.width  = pct + '%';
+      document.getElementById(labelId).textContent = text;
+    }, 50);
+  }
+
+  function animateNumber(id, target) {
+    const el = document.getElementById(id);
+    const start = parseInt(el.textContent) || 0;
+    const dur = 700, step = 16;
+    let elapsed = 0;
+    const timer = setInterval(() => {
+      elapsed += step;
+      const progress = Math.min(elapsed / dur, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(start + (target - start) * ease);
+      if (progress === 1) clearInterval(timer);
+    }, step);
+  }
+</script>
+</body>
+</html>
